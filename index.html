@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<!-- Font Awesome Icons -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+<style>
+:root {
+  --bg:#0f172a;
+  --card:#111827;
+  --text:#e5e7eb;
+  --accent:#38bdf8;
+}
+.light {
+  --bg:#f8fafc;
+  --card:#ffffff;
+  --text:#0f172a;
+}
+*{box-sizing:border-box;font-family:Segoe UI,sans-serif}
+
+body{
+  margin:0;
+  min-height:100vh;
+  background:var(--bg);
+  color:var(--text);
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+}
+
+.app{
+  max-width:900px;
+  width:100%;
+  padding:20px;
+  text-align:center;
+}
+
+.controls{
+  display:flex;
+  flex-wrap:wrap;
+  gap:12px;
+  justify-content:center;
+  margin-bottom:20px;
+}
+
+/* Updated Color Picker Styling */
+input[type=color]{
+  -webkit-appearance:none;
+  -moz-appearance:none;
+  appearance:none;
+  width:60px;
+  height:50px;
+  border:3px solid var(--accent);
+  border-radius:12px;
+  padding:0;
+  cursor:pointer;
+  background:var(--card);
+}
+
+input[type=color]::-webkit-color-swatch-wrapper { padding:0; border-radius:12px; }
+input[type=color]::-webkit-color-swatch { border:none; border-radius:12px; }
+input[type=color]::-moz-color-swatch { border:none; border-radius:12px; }
+
+button{
+  background:var(--card);
+  color:var(--text);
+  border:1px solid #1f2933;
+  padding:10px 14px;
+  border-radius:10px;
+  cursor:pointer;
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+
+button:hover{border-color:var(--accent)}
+
+.selected{
+  background:var(--card);
+  border-radius:16px;
+  padding:14px;
+  margin-bottom:22px;
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:center;
+  gap:15px;
+}
+
+.selected-preview{
+  width:80px;
+  height:80px;
+  border-radius:14px;
+  box-shadow:0 0 0 3px rgba(255,255,255,0.1);
+}
+
+.selected-info{
+  font-size:14px;
+  text-align:left;
+}
+
+.code{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  margin-top:6px;
+}
+
+.copy{
+  background:none;
+  border:none;
+  color:var(--accent);
+  cursor:pointer;
+}
+
+.palette{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(140px,1fr));
+  gap:15px;
+}
+
+.color-box{
+  background:var(--card);
+  border-radius:14px;
+  overflow:hidden;
+}
+
+.color-preview{height:110px}
+
+.color-info{padding:10px;font-size:13px}
+
+footer{
+  width:100%;
+  margin-top:30px;
+  overflow:hidden;
+}
+
+.slider{
+  white-space:nowrap;
+  animation:slide 12s linear infinite;
+  font-weight:600;
+}
+
+.slider span{
+  padding-right:60px;
+  background:linear-gradient(90deg,#22d3ee,#a78bfa,#f472b6,#4ade80,#facc15);
+  -webkit-background-clip:text;
+  -webkit-text-fill-color:transparent;
+}
+
+@keyframes slide{
+  from{transform:translateX(100%)}
+  to{transform:translateX(-100%)}
+}
+
+@media(max-width:600px){
+  .color-preview{height:90px;}
+  .selected-preview{width:60px;height:60px;}
+}
+</style>
+</head>
+
+<body>
+
+<div class="app">
+
+  <div class="controls">
+    <input type="color" id="colorPicker">
+    <button onclick="generatePalette()"><i class="fa-solid fa-palette"></i>Generate</button>
+    <button onclick="samplePalette()"><i class="fa-solid fa-flask"></i>Sample</button>
+    <button onclick="toggleTheme()"><i class="fa-solid fa-moon"></i>Toggle</button>
+  </div>
+
+  <!-- Selected Color Display -->
+  <div class="selected">
+    <div class="selected-preview" id="selectedPreview"></div>
+    <div class="selected-info">
+      <div class="code">
+        <span id="selectedHex"></span>
+        <button class="copy" onclick="copy(selectedHex.textContent)">
+          <i class="fa-regular fa-copy"></i>
+        </button>
+      </div>
+      <div class="code">
+        <span id="selectedRgb"></span>
+        <button class="copy" onclick="copy(selectedRgb.textContent)">
+          <i class="fa-regular fa-copy"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="palette" id="palette"></div>
+</div>
+
+<footer>
+  <div class="slider">
+    <span>If there is any fault in any tool please let us know</span>
+  </div>
+</footer>
+
+<script>
+const palette=document.getElementById("palette");
+const picker=document.getElementById("colorPicker");
+const selectedPreview=document.getElementById("selectedPreview");
+const selectedHex=document.getElementById("selectedHex");
+const selectedRgb=document.getElementById("selectedRgb");
+
+picker.addEventListener("input",()=>{
+  updateSelected(picker.value);
+});
+
+function updateSelected(color){
+  selectedPreview.style.background=color;
+  selectedHex.textContent=color;
+  selectedRgb.textContent=hexToRgb(color);
+}
+
+function generatePalette(){
+  palette.innerHTML="";
+  updateSelected(picker.value);
+  for(let i=0;i<5;i++){
+    createColorBox(shadeColor(picker.value,i*15));
+  }
+}
+
+function samplePalette(){
+  palette.innerHTML="";
+  for(let i=0;i<5;i++){
+    createColorBox(randomColor());
+  }
+}
+
+function createColorBox(color){
+  const box=document.createElement("div");
+  box.className="color-box";
+  box.innerHTML=`
+    <div class="color-preview" style="background:${color}"></div>
+    <div class="color-info">
+      <div class="code">
+        <span>${color}</span>
+        <button class="copy" onclick="copy('${color}')">
+          <i class="fa-regular fa-copy"></i>
+        </button>
+      </div>
+      <div class="code">
+        <span>${hexToRgb(color)}</span>
+        <button class="copy" onclick="copy('${hexToRgb(color)}')">
+          <i class="fa-regular fa-copy"></i>
+        </button>
+      </div>
+    </div>`;
+  palette.appendChild(box);
+}
+
+function copy(t){navigator.clipboard.writeText(t)}
+function toggleTheme(){document.body.classList.toggle("light")}
+
+function randomColor(){
+  return "#"+Math.floor(Math.random()*16777215).toString(16).padStart(6,"0");
+}
+
+function shadeColor(c,p){
+  let n=parseInt(c.slice(1),16),a=Math.round(2.55*p),
+  R=(n>>16)+a,G=(n>>8&255)+a,B=(n&255)+a;
+  return "#"+(0x1000000+
+  (R<255?R<0?0:R:255)*65536+
+  (G<255?G<0?0:G:255)*256+
+  (B<255?B<0?0:B:255)).toString(16).slice(1);
+}
+
+function hexToRgb(h){
+  return `rgb(${parseInt(h.substr(1,2),16)}, ${parseInt(h.substr(3,2),16)}, ${parseInt(h.substr(5,2),16)})`;
+}
+
+// default
+picker.value=randomColor();
+updateSelected(picker.value);
+samplePalette();
+</script>
+
+</body>
+</html>
